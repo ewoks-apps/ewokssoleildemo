@@ -6,6 +6,7 @@ variables:
   DISABLE_BLACK_FLAKE8: "yes"
   WARNING1: "ignore:The scale 'SquareRootScale' uses an 'axis' parameter:PendingDeprecationWarning:ewoksxrpd.init_matplotlib" # matplotlib>=3.11 warns about the axis parameter that older matplotlib requires
   IGNORE_WARNINGS: '-W "${WARNING1}"'
+  PYTEST_WARNINGS: "-W error ${IGNORE_WARNINGS}"
 
 ruff:
   extends: .ruff
@@ -26,6 +27,8 @@ test_sdist-3.14:
   extends: .test_sdist-3.14
 
 .workflow:
+  variables:
+    OMP_NUM_THREADS: "1" # pyFAI integration is 50x slower with one OpenMP thread per CPU of the host
   script:
     - redis-server --save "" --appendonly no --daemonize yes
     - ewoksjob --config scripts/config_redis.py worker --pool=process --logfile=worker_redis.log &
