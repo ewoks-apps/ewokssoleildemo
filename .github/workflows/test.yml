@@ -19,6 +19,10 @@ jobs:
     uses: ewoks-apps/.github/.github/workflows/python-tests.yml@main
     with:
       python-version: ${{ matrix.python-version }}
+      # matplotlib>=3.11 warns about the axis parameter that older matplotlib requires
+      pytest-args: >-
+        -v -ra -W error
+        -W "ignore:The scale 'SquareRootScale' uses an 'axis' parameter:PendingDeprecationWarning:ewoksxrpd.init_matplotlib"
     strategy:
       fail-fast: false
       matrix:
@@ -47,6 +51,10 @@ jobs:
             parameters: ""
           - workflow: xrfmap_flyscan_select_area
             parameters: "-pn select:signal=Ta_L"
+          - workflow: xrpdmap_flyscan
+            parameters: ""
+          - workflow: xrpdmap_flyscan_select_area
+            parameters: "-pn select:signal=Ta_110"
     env:
       WORKFLOW: ${{ matrix.workflow }}
       PARAMETERS: ${{ matrix.parameters }}
@@ -65,28 +73,45 @@ jobs:
         run: |
           ewoksjob --config scripts/config_redis.py worker --pool=process --logfile=worker_redis.log &
           ewoksjob --config scripts/config_sqlite.py worker --pool=process --logfile=worker_sqlite.log &
-          python doc/_ext/make_pymca_config.py pymca_example.cfg
-          python scripts/make_flyscan_data.py pymca_example.cfg scan_0001.nxs
+          python scripts/make_pymca_config.py pymca_example.cfg
+          python scripts/make_xrf_flyscan_data.py pymca_example.cfg datafile_0001.nxs
+          python scripts/make_pyfai_config.py pyfai_example.json
+          python scripts/make_xrpd_flyscan_data.py pyfai_example.json datafile_0002.nxs
           # Arguments: ewoks command, output directory, other options
+          # The workflow name starts with the name of the function: xrfmap or xrpdmap
           xrfmap() {
             command=$1
             processed=$PWD/$2
             shift 2
             $command $WORKFLOW --workflow-module ewokssoleildemo.workflows \
-              -pn convert:filename=$PWD/scan_0001.nxs \
-              -pn convert:output_filename=$processed/scan_0001_bliss.h5 \
+              -pn convert:filename=$PWD/datafile_0001.nxs \
+              -pn convert:output_filename=$processed/datafile_0001_bliss.h5 \
               -pn 'sum:detector_names=["xmap1_det00","xmap1_det01"]' \
               -pn 'sum:detector_normalization_template=0.1*<instrument/{}/trigger_count_rate>/(<instrument/{}/elapsed_time>*<instrument/{}/event_count_rate>)' \
-              -pn sum:output_root_uri=$processed/scan_0001_xrf.h5::/1.1 \
+              -pn sum:output_root_uri=$processed/datafile_0001_xrf.h5::/1.1 \
               -pn fit:config=$PWD/pymca_example.cfg \
               -pn fit:energy_name=energy \
               -pn norm:counter_name=i0 \
               -pn 'regrid:positioners=["samx","samz"]' \
               $PARAMETERS --outputs end --merge-outputs "$@"
           }
-          xrfmap "ewoks execute" processed_local
-          (export EWOKS_CONFIG_URI=scripts/config_redis.py; xrfmap "ewoksjob submit" processed_redis --load-remote --wait 300)
-          (export EWOKS_CONFIG_URI=scripts/config_sqlite.py; xrfmap "ewoksjob submit" processed_sqlite --load-remote --wait 300)
+          xrpdmap() {
+            command=$1
+            processed=$PWD/$2
+            shift 2
+            $command $WORKFLOW --workflow-module ewokssoleildemo.workflows \
+              -pn convert:filename=$PWD/datafile_0002.nxs \
+              -pn convert:output_filename=$processed/datafile_0002_bliss.h5 \
+              -pn config:filename=$PWD/pyfai_example.json \
+              -pn integrate:detector_name=merlin_image \
+              -pn integrate:output_filename=$processed/datafile_0002_xrpd.h5 \
+              -pn 'roi:rois={"Ta_110":[24.5,26.5],"Si_111":[18,20]}' \
+              -pn 'regrid:positioners=["samx","samz"]' \
+              $PARAMETERS --outputs end --merge-outputs "$@"
+          }
+          ${WORKFLOW%%_*} "ewoks execute" processed_local
+          (export EWOKS_CONFIG_URI=scripts/config_redis.py; ${WORKFLOW%%_*} "ewoksjob submit" processed_redis --load-remote --wait 300)
+          (export EWOKS_CONFIG_URI=scripts/config_sqlite.py; ${WORKFLOW%%_*} "ewoksjob submit" processed_sqlite --load-remote --wait 300)
 
       - uses: actions/upload-artifact@v7
         if: always()

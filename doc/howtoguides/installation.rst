@@ -12,7 +12,7 @@ To execute the workflows, or to start a worker, install *ewokssoleildemo*:
 
     pip install "ewokssoleildemo[job]"
 
-The ``job`` extra installs ``ewoks`` and ``ewoksjob``.
+The ``job`` extra installs ``ewoksjob[redis,sql,worker]`` which comes with ``ewoks``.
 
 A worker with Redis also needs a Redis server. Install it with conda (root is not necessary):
 

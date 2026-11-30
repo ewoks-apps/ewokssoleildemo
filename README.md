@@ -1,7 +1,7 @@
 # ewokssoleildemo
 
 Ewoks workflows for the SOLEIL FlyScan test bench.
-They make X-ray fluorescence maps from FlyScan NeXus files.
+They make X-ray fluorescence maps and integrate diffraction images from FlyScan NeXus files.
 
 ## Getting started
 

@@ -12,6 +12,11 @@ jobs:
   tests:
     needs: build
     uses: ewoks-apps/.github/.github/workflows/python-tests.yml@main
+    with:
+      # matplotlib>=3.11 warns about the axis parameter that older matplotlib requires
+      pytest-args: >-
+        -v -ra -W error
+        -W "ignore:The scale 'SquareRootScale' uses an 'axis' parameter:PendingDeprecationWarning:ewoksxrpd.init_matplotlib"
 
   # Publish package to TestPyPI
   publish-testpypi:
