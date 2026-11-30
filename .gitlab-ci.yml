@@ -6,6 +6,7 @@ variables:
   DISABLE_BLACK_FLAKE8: "yes"
   WARNING1: "ignore:The scale 'SquareRootScale' uses an 'axis' parameter:PendingDeprecationWarning:ewoksxrpd.init_matplotlib" # matplotlib>=3.11 warns about the axis parameter that older matplotlib requires
   IGNORE_WARNINGS: '-W "${WARNING1}"'
+  PYTEST_WARNINGS: "-W error ${IGNORE_WARNINGS}"
 
 ruff:
   extends: .ruff
