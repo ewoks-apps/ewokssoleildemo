@@ -26,6 +26,7 @@ dependencies = [
     "ewoksutils",
     "ewoksfluo >=1.3",
     "ewoksorange <6",
+    "ewoksxrpd",
     "h5py",
     "numpy",
     "pydantic",
@@ -56,6 +57,7 @@ doc = [
     "sphinx-autodoc-typehints >=1.16",
     "pydata-sphinx-theme",
     "sphinx-copybutton",
+    "sphinx-design",
     "ewokssphinx >=2.0"
 ]
 

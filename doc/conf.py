@@ -5,7 +5,7 @@ import importlib.metadata
 import os
 import sys
 
-sys.path.append(os.path.abspath("_ext"))
+sys.path.append(os.path.abspath("../scripts"))
 release = importlib.metadata.version("ewokssoleildemo")
 
 project = "ewokssoleildemo"
@@ -25,6 +25,8 @@ extensions = [
     "sphinx_copybutton",
     "ewokssphinx",
     "make_pymca_config",
+    "make_pyfai_config",
+    "sphinx_design",
 ]
 templates_path = ["_templates"]
 exclude_patterns = []

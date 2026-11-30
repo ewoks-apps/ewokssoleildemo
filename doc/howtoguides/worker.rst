@@ -3,6 +3,7 @@ Start an ewoksjob worker
 
 A worker executes the workflows that clients submit.
 The clients and the worker use the same ewoksjob configuration file.
+Set ``EWOKS_CONFIG_URI`` to the path of this file, for the worker and for the clients.
 The worker needs *ewokssoleildemo*. See :doc:`installation`.
 
 Redis
@@ -24,26 +25,27 @@ Start the worker in a second terminal:
 
 .. code-block:: bash
 
-    ewoksjob --config /path/to/config_redis.py worker --pool=process
+    export EWOKS_CONFIG_URI=/path/to/config_redis.py
+    ewoksjob worker --pool=process
 
 When Redis is on a different host, change ``localhost`` in ``config_redis.py`` to the Redis host.
-For the clients, set ``EWOKS_CONFIG_URI`` to the path of ``config_redis.py``.
 
 SQLite
 ------
 
 SQLite files store the jobs, the results and the Ewoks events. A server is not necessary.
-The clients and the worker must be on the same host.
+Run the clients and the worker on the same host.
 
 Download the ewoksjob configuration :download:`config_sqlite.py <../../scripts/config_sqlite.py>`.
 Start the worker:
 
 .. code-block:: bash
 
-    ewoksjob --config /path/to/config_sqlite.py worker --pool=process
+    export EWOKS_CONFIG_URI=/path/to/config_sqlite.py
+    ewoksjob worker --pool=process
 
 The SQLite files are in the directory ``ewokssoleildemo_sqlite`` of the temporary directory of the host, for example ``/tmp/ewokssoleildemo_sqlite``.
-For the clients, set ``EWOKS_CONFIG_URI`` to the path of ``config_sqlite.py``.
+Do not share the SQLite files between hosts over a network file system: SQLite file locking is not reliable there.
 
 Options
 -------

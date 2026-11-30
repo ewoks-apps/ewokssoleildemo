@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Add the workflows `xrpdmap_flyscan` and `xrpdmap_flyscan_select_area`: ROI maps of integrated diffraction patterns
+- Add the task `SumRois`
+- `FlyscanToBliss`: support 1D scans
+- Add scripts to make a pyFAI configuration and simulated XRPD map data
+- Rename the script `make_flyscan_data.py` to `make_xrf_flyscan_data.py`
+- Rename the test bench scripts to `testbench_xrf_process_scan.py` and `testbench_xrf_select_area.py`
+- Add the test bench scripts `testbench_xrpd_process_scan.py` and `testbench_xrpd_select_area.py`
+- `make_pymca_config.py`: give the beam energy and the detector calibration as options instead of a NeXus file
+
 ## [1.0.1] - 2026-11-29
 
 - Use an SPDX license expression in the package metadata

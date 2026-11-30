@@ -7,3 +7,4 @@ How-to Guides
     howtoguides/installation
     howtoguides/worker
     howtoguides/pymca_config
+    howtoguides/pyfai_config

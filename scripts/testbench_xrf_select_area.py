@@ -1,4 +1,4 @@
-"""Repeat on the test bench: start a FlyScan scan, submit the workflow that selects
+"""Repeat on the test bench: start a FlyScan scan, submit the XRF workflow that selects
 the next scan area to an ewoksjob worker, and write this area in the FlyScan configuration.
 
 UNTESTED: requires the SOLEIL fs library and the FlyScan Tango devices.

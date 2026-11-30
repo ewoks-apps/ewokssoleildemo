@@ -1,4 +1,4 @@
-"""Start a FlyScan scan on the test bench, then submit the XRF map workflow to an ewoksjob worker.
+"""Start a FlyScan scan on the test bench, then submit the XRPD workflow to an ewoksjob worker.
 
 UNTESTED: requires the FlyScan Tango devices.
 Set EWOKS_CONFIG_URI to the ewoksjob configuration of the worker, for example scripts/config_redis.py.
@@ -18,7 +18,7 @@ def main() -> None:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument("flyscan_config", help="FlyScan configuration file (.cfg)")
-    parser.add_argument("pymca_config", help="PyMca configuration file")
+    parser.add_argument("pyfai_config", help="pyFAI configuration file (.json)")
     parser.add_argument("processed_dir", help="Directory for the results")
     parser.add_argument(
         "--server", default="flyscan/core/server.1", help="FlyScan server device"
@@ -40,8 +40,8 @@ def main() -> None:
     # The worker must see the files at the same paths
     basename = os.path.splitext(os.path.basename(filename))[0]
     processed_dir = os.path.abspath(args.processed_dir)
-    # Parameters for the XIA channels 02 and 03, the counter miVtf1,
-    # the PI actuators Tx and Tz, and 25 ms of real time per point
+    # Parameters for the simulated detector image Simu_image
+    # and the positioners adc2 (fast axis) and adc1 (slow axis)
     inputs = [
         {"id": "convert", "name": "filename", "value": filename},
         {
@@ -50,34 +50,29 @@ def main() -> None:
             "value": f"{processed_dir}/{basename}_bliss.h5",
         },
         {
-            "id": "sum",
-            "name": "detector_names",
-            "value": ["xmap1_det02", "xmap1_det03"],
+            "id": "config",
+            "name": "filename",
+            "value": os.path.abspath(args.pyfai_config),
         },
+        {"id": "integrate", "name": "detector_name", "value": "Simu_image"},
         {
-            "id": "sum",
-            "name": "detector_normalization_template",
-            "value": "0.025*<instrument/{}/trigger_count_rate>"
-            "/(<instrument/{}/elapsed_time>*<instrument/{}/event_count_rate>)",
+            "id": "integrate",
+            "name": "output_filename",
+            "value": f"{processed_dir}/{basename}_xrpd.h5",
         },
-        {
-            "id": "sum",
-            "name": "output_root_uri",
-            "value": f"{processed_dir}/{basename}_xrf.h5::/1.1",
-        },
-        {"id": "fit", "name": "config", "value": os.path.abspath(args.pymca_config)},
-        {"id": "fit", "name": "energy_name", "value": "energy"},
-        {"id": "norm", "name": "counter_name", "value": "miVtf1"},
-        {"id": "regrid", "name": "positioners", "value": ["Tx", "Tz"]},
+        {"id": "roi", "name": "rois", "value": {"roi1": [0, 2], "roi2": [2, 6]}},
+        {"id": "regrid", "name": "positioners", "value": ["adc2", "adc1"]},
     ]
     future = submit(
-        args=("xrfmap_flyscan",),
+        args=("xrpdmap_flyscan",),
         kwargs={
             "inputs": inputs,
             "load_options": {"root_module": "ewokssoleildemo.workflows"},
         },
     )
     print("Job", future.uuid)
+    result = future.result()
+    print("ROI maps", result["xrf_results_uri"])
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Select the next scan area from an XRF map."""
+"""Select the next scan area from a map."""
 
 import h5py
 import numpy
@@ -12,14 +12,16 @@ from scipy import ndimage
 
 class Inputs(BaseInputModel):
     xrf_results_uri: str = Field(
-        description="Regridded XRF results.",
-        examples=["/processed/scan_0001_xrf.h5::/1.1/regrid/results"],
+        description="Regridded results: XRF fit results or ROI sums.",
+        examples=["/processed/datafile_0001_xrf.h5::/1.1/regrid/results"],
     )
     bliss_scan_uri: str = Field(
         description="Bliss scan with the positions of the map axes.",
-        examples=["/processed/scan_0001_xrf.h5::/1.1"],
+        examples=["/processed/datafile_0001_xrf.h5::/1.1"],
     )
-    signal: str = Field(description="Element map to select from.", examples=["Ta_L"])
+    signal: str = Field(
+        description="Map to select from: an element or an ROI.", examples=["Ta_L"]
+    )
     percentile: float = Field(
         default=90, description="Select the map points above this percentile."
     )

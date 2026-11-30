@@ -3,8 +3,10 @@
 import os
 import re
 from typing import Optional
+from typing import Tuple
 
 import h5py
+import numpy
 from ewokscore import Task
 from ewokscore.model import BaseInputModel
 from ewokscore.model import BaseOutputModel
@@ -14,12 +16,12 @@ from pydantic import Field
 class Inputs(BaseInputModel):
     filename: str = Field(
         description="FlyScan NeXus file written by the DataMerger.",
-        examples=["/data/scan_0001.nxs"],
+        examples=["/data/datafile_0001.nxs"],
     )
     output_filename: str = Field(
         description="HDF5 file for the Bliss scan. The scan data are virtual "
         "datasets that refer to the FlyScan NeXus file.",
-        examples=["/processed/scan_0001_bliss.h5"],
+        examples=["/processed/datafile_0001_bliss.h5"],
     )
     scan_number: int = Field(default=1, description="Scan number in the output file.")
     overwrite: bool = Field(default=True, description="Overwrite an existing scan.")
@@ -28,12 +30,17 @@ class Inputs(BaseInputModel):
 class Outputs(BaseOutputModel):
     bliss_scan_uri: str = Field(
         description="Bliss scan URI.",
-        examples=["/processed/scan_0001_bliss.h5::/1.1"],
+        examples=["/processed/datafile_0001_bliss.h5::/1.1"],
     )
+    bliss_filename: str = Field(
+        description="HDF5 file for the Bliss scan (absolute path).",
+        examples=["/processed/datafile_0001_bliss.h5"],
+    )
+    scan_number: int = Field(description="Scan number in the output file.")
 
 
 class FlyscanToBliss(Task, input_model=Inputs, output_model=Outputs):
-    """Expose a FlyScan map as a Bliss scan with one point per pixel."""
+    """Expose a FlyScan scan (1D scan or map) as a Bliss scan with one point per scan point."""
 
     def run(self):
         filename = os.path.abspath(self.inputs.filename)
@@ -51,6 +58,8 @@ class FlyscanToBliss(Task, input_model=Inputs, output_model=Outputs):
                 _save_bliss_scan(_flyscan_entry(nxroot), bliss_root, scan_name)
 
         self.outputs.bliss_scan_uri = f"{output_filename}::/{scan_name}"
+        self.outputs.bliss_filename = output_filename
+        self.outputs.scan_number = self.inputs.scan_number
 
 
 _MCA_DATASET = re.compile(
@@ -79,6 +88,10 @@ def _save_bliss_scan(entry: h5py.Group, bliss_root: h5py.File, scan_name: str) -
     scan = bliss_root.create_group(scan_name)
     scan.attrs["NX_class"] = "NXentry"
     scan["title"] = f"{os.path.basename(entry.file.filename)}::{entry.name}"
+    # Readers of Bliss scans wait for "end_time" before they read the data.
+    for name in ("start_time", "end_time"):
+        if name in entry:
+            scan[name] = entry[name][()]
     instrument = scan.create_group("instrument")
     instrument.attrs["NX_class"] = "NXinstrument"
     measurement = scan.create_group("measurement")
@@ -91,13 +104,15 @@ def _save_bliss_scan(entry: h5py.Group, bliss_root: h5py.File, scan_name: str) -
         positioners_start["energy"] = energy[()]
         positioners_start["energy"].attrs["units"] = energy.attrs.get("units", "keV")
 
-    for name, source in entry["scan_data"].items():
+    scan_data = entry["scan_data"]
+    scan_shape = _scan_shape(scan_data)
+    for name, source in scan_data.items():
         match = _MCA_DATASET.match(name)
         if match:
             group_name = f"{match['board']}_det{match['channel']}"
             field = _MCA_FIELDS[match["field"]]
             detector = _require_nxgroup(instrument, group_name, "NXdetector")
-            dset = _flatten(detector, field, source)
+            dset = _flatten(detector, field, source, scan_shape)
             if field == "data":
                 measurement[group_name] = h5py.SoftLink(dset.name)
             else:
@@ -105,12 +120,12 @@ def _save_bliss_scan(entry: h5py.Group, bliss_root: h5py.File, scan_name: str) -
         elif name.endswith(_POSITIONER_SUFFIX):
             group_name = name[: -len(_POSITIONER_SUFFIX)]
             positioner = _require_nxgroup(instrument, group_name, "NXpositioner")
-            dset = _flatten(positioner, "value", source)
+            dset = _flatten(positioner, "value", source, scan_shape)
             measurement[group_name] = h5py.SoftLink(dset.name)
             positioners_start[group_name] = source[(0,) * source.ndim]
         else:
             detector = _require_nxgroup(instrument, name, "NXdetector")
-            dset = _flatten(detector, "data", source)
+            dset = _flatten(detector, "data", source, scan_shape)
             measurement[name] = h5py.SoftLink(dset.name)
 
 
@@ -135,15 +150,26 @@ def _require_nxgroup(parent: h5py.Group, name: str, nx_class: str) -> h5py.Group
     return group
 
 
-def _flatten(parent: h5py.Group, name: str, source: h5py.Dataset) -> h5py.Dataset:
-    """Virtual dataset that merges the first two dimensions of `source`."""
-    nrows, ncols = source.shape[:2]
+def _scan_shape(scan_data: h5py.Group) -> Tuple[int, ...]:
+    """The shape of the scalar datasets: (points,) or (lines, points per line)."""
+    return min((dset.shape for dset in scan_data.values()), key=len)
+
+
+def _flatten(
+    parent: h5py.Group, name: str, source: h5py.Dataset, scan_shape: Tuple[int, ...]
+) -> h5py.Dataset:
+    """Virtual dataset that merges the scan dimensions of `source`."""
+    npoints = int(numpy.prod(scan_shape))
     layout = h5py.VirtualLayout(
-        shape=(nrows * ncols,) + source.shape[2:], dtype=source.dtype
+        shape=(npoints,) + source.shape[len(scan_shape) :], dtype=source.dtype
     )
     vsource = h5py.VirtualSource(source)
-    for row in range(nrows):
-        layout[row * ncols : (row + 1) * ncols] = vsource[row]
+    if len(scan_shape) == 1:
+        layout[:] = vsource
+    else:
+        nrows, ncols = scan_shape
+        for row in range(nrows):
+            layout[row * ncols : (row + 1) * ncols] = vsource[row]
     dset = parent.create_virtual_dataset(name, layout)
     units = source.attrs.get("units")
     if units:

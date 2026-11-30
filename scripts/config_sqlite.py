@@ -1,7 +1,8 @@
 """ewoksjob configuration: SQLite for the Celery broker, the results and the Ewoks events.
 
 No server is needed. Clients and workers must see the same SQLite files:
-run them on the same host.
+run them on the same host. Do not share the SQLite files between hosts
+over a network file system: SQLite file locking is not reliable there.
 The SQLite files are in the directory `ewokssoleildemo_sqlite` of the temporary directory of the host.
 """
 
