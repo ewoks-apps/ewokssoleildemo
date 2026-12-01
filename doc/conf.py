@@ -27,6 +27,7 @@ extensions = [
     "make_pymca_config",
     "make_pyfai_config",
     "sphinx_design",
+    "sphinxcontrib.mermaid",
 ]
 templates_path = ["_templates"]
 exclude_patterns = []

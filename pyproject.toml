@@ -58,6 +58,7 @@ doc = [
     "pydata-sphinx-theme",
     "sphinx-copybutton",
     "sphinx-design",
+    "sphinxcontrib-mermaid",
     "ewokssphinx >=2.0"
 ]
 
