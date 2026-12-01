@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Test bench scripts: save the executed workflow with all its inputs
+
 ## [1.1.1] - 2026-12-01
 
 ## [1.1.0] - 2026-11-30

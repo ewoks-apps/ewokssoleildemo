@@ -75,6 +75,7 @@ def main() -> None:
         kwargs={
             "inputs": inputs,
             "load_options": {"root_module": "ewokssoleildemo.workflows"},
+            "convert_destination": f"{processed_dir}/{basename}_workflow.json",
         },
     )
     print("Job", future.uuid)

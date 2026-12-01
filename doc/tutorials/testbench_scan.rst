@@ -140,6 +140,7 @@ Use ``--server`` to change the Tango device name of the FlyScan server (default:
 The scripts need ``ewoksjob[redis]`` (or ``ewoksjob[sql]``) and PyTango. They do not need *ewokssoleildemo*.
 The script sets ``convert:filename`` to the NeXus file of the DataMerger.
 The script makes the output file names from the NeXus file name and the directory ``processed``.
+It also saves the executed workflow with all its inputs in ``processed/<name>_workflow.json`` (``convert_destination``).
 The other inputs are the same as in the previous section. For other detectors, counters, ROIs or axes, change the list ``inputs`` in the script.
 The client host needs access to the Tango devices.
 The worker must read the NeXus file and the configuration file, and write to ``processed``, at the same paths as the client.
