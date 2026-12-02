@@ -30,7 +30,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.0.0] - 2026-11-26
 
-- Project created
+### Added
+
+- Workflow `xrfmap_flyscan`: XRF maps from FlyScan NeXus files.
+- Workflow `xrfmap_flyscan_select_area`: XRF maps and selection of the next scan area.
+- Task `FlyscanToBliss`: FlyScan map as a Bliss scan.
+- Task `SelectArea`: largest region with a high signal, scanned with smaller pixels.
+- Script `make_flyscan_data.py`: FlyScan NeXus file with simulated XRF spectra.
+- Test bench scripts `testbench_process_scan.py` and `testbench_select_area.py`.
+- ewoksjob worker configurations `config_redis.py` and `config_sqlite.py`.
+- Documentation with tutorials.
 
 [Unreleased]: https://github.com/ewoks-apps/ewokssoleildemo/compare/v1.1.2...HEAD
 [1.1.2]: https://github.com/ewoks-apps/ewokssoleildemo/compare/v1.1.1...v1.1.2
